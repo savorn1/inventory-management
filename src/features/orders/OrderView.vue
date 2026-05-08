@@ -4,15 +4,18 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useOrderStore } from './store'
 import { useAuthStore } from '@/stores/auth'
+import { useToast } from '@/composables/useToast'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import type { BadgeVariant } from '@/components/ui/AppBadge'
 
 const store  = useOrderStore()
 const auth   = useAuthStore()
 const router = useRouter()
 const { t }  = useI18n()
+const toast  = useToast()
 
 onMounted(() => store.fetchAll(1, 10))
 
@@ -20,8 +23,18 @@ function onSearch(e: Event) {
   store.searchOrders((e.target as HTMLInputElement).value)
 }
 
-function statusVariant(status: string): 'success' | 'warning' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'danger'> = {
+async function removeOrder(id: number) {
+  if (!confirm('Delete this order?')) return
+  try {
+    await store.remove(id)
+    toast.add('Order deleted successfully.')
+  } catch {
+    toast.add('Failed to delete order. Please try again.', 'error')
+  }
+}
+
+function statusVariant(status: string): BadgeVariant {
+  const map: Record<string, BadgeVariant> = {
     PENDING:   'warning',
     CONFIRMED: 'warning',
     SHIPPED:   'success',
@@ -31,7 +44,7 @@ function statusVariant(status: string): 'success' | 'warning' | 'danger' {
   return map[status] ?? 'warning'
 }
 
-function paymentVariant(status: string): 'success' | 'warning' | 'danger' {
+function paymentVariant(status: string): BadgeVariant {
   return status === 'PAID' ? 'success' : status === 'PARTIAL' ? 'warning' : 'danger'
 }
 
@@ -90,7 +103,7 @@ function fmt(n: number) {
           </td>
           <td class="px-4 py-3">
             <div class="flex gap-2">
-              <AppButton v-if="auth.can('ORDER_DELETE')" variant="delete" size="sm" @click="store.remove(item.id)">
+              <AppButton v-if="auth.can('ORDER_DELETE')" variant="delete" size="sm" @click="removeOrder(item.id)">
                 {{ t('common.delete') }}
               </AppButton>
             </div>

@@ -3,39 +3,43 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useOrderStore } from './store'
-import { clientsApi } from '@/api'
-import { productsApi } from '@/api'
+import { clientsApi, productsApi } from '@/api'
+import { useToast } from '@/composables/useToast'
 import type { ClientDTO } from '@/api/clients.api'
 import type { ProductDTO } from '@/api/products.api'
-import type { OrderDetail } from './types'
 import AppButton from '@/components/ui/AppButton.vue'
+
+interface LineItem {
+  productId: number
+  productName: string
+  qty: number
+  price: number
+  discount: number
+  total: number
+}
 
 const store  = useOrderStore()
 const router = useRouter()
 const { t }  = useI18n()
+const toast  = useToast()
 
 const saving   = ref(false)
 const clients  = ref<ClientDTO[]>([])
 const products = ref<ProductDTO[]>([])
 
 const form = ref({
-  clientId:      0,
-  orderDate:     new Date().toISOString().slice(0, 10),
-  status:        'PENDING',
-  discount:      0,
-  tax:           0,
-  remark:        '',
+  clientId:  0,
+  orderDate: new Date().toISOString().slice(0, 10),
+  status:    'PENDING',
+  discount:  0,
+  tax:       0,
+  remark:    '',
 })
 
-const details = ref<OrderDetail[]>([])
+const lines = ref<LineItem[]>([])
 
-const subtotal = computed(() =>
-  details.value.reduce((s, d) => s + d.total, 0)
-)
-
-const total = computed(() =>
-  subtotal.value - Number(form.value.discount) + Number(form.value.tax)
-)
+const subtotal = computed(() => lines.value.reduce((s, l) => s + l.total, 0))
+const total    = computed(() => subtotal.value - Number(form.value.discount) + Number(form.value.tax))
 
 onMounted(async () => {
   const [c, p] = await Promise.all([
@@ -47,58 +51,55 @@ onMounted(async () => {
 })
 
 function addLine() {
-  details.value.push({
-    productId:   0,
-    productName: '',
-    qty:         1,
-    price:       0,
-    discount:    0,
-    total:       0,
-  })
+  lines.value.push({ productId: 0, productName: '', qty: 1, price: 0, discount: 0, total: 0 })
 }
 
 function removeLine(idx: number) {
-  details.value.splice(idx, 1)
+  lines.value.splice(idx, 1)
 }
 
 function onProductChange(idx: number) {
-  const line = details.value[idx]
+  const line = lines.value[idx]
   const prod = products.value.find(p => p.id === Number(line.productId))
   if (prod) {
     line.productName = prod.name
     line.price       = prod.price
-    recalcLine(idx)
+    recalc(idx)
   }
 }
 
-function recalcLine(idx: number) {
-  const d  = details.value[idx]
-  d.total  = Math.max(0, d.qty * d.price - Number(d.discount))
+function recalc(idx: number) {
+  const l = lines.value[idx]
+  l.total = Math.max(0, l.qty * l.price - Number(l.discount))
 }
 
 async function submit() {
   if (!form.value.clientId) return alert(t('order.clientRequired'))
-  if (details.value.length === 0) return alert(t('order.detailsRequired'))
-  if (details.value.some(d => !d.productId)) return alert(t('order.productRequired'))
+  if (lines.value.length === 0) return alert(t('order.detailsRequired'))
+  if (lines.value.some(l => !l.productId)) return alert(t('order.productRequired'))
 
   saving.value = true
   try {
     await store.add({
       clientId:  Number(form.value.clientId),
-      orderDate: form.value.orderDate,
+      // Append T00:00:00 so Java LocalDateTime can deserialize the date string
+      orderDate: form.value.orderDate ? `${form.value.orderDate}T00:00:00` : null,
       status:    form.value.status,
       discount:  Number(form.value.discount),
       tax:       Number(form.value.tax),
       remark:    form.value.remark,
-      details:   details.value.map(d => ({
-        productId: Number(d.productId),
-        qty:       Number(d.qty),
-        price:     Number(d.price),
-        discount:  Number(d.discount),
-        total:     Number(d.total),
+      details:   lines.value.map(l => ({
+        productId: Number(l.productId),
+        qty:       Number(l.qty),
+        price:     Number(l.price),
+        discount:  Number(l.discount),
+        total:     Number(l.total),
       })),
     })
+    toast.add('Order created successfully.')
     router.push('/orders')
+  } catch {
+    toast.add('Failed to create order. Please try again.', 'error')
   } finally {
     saving.value = false
   }
@@ -125,11 +126,11 @@ function fmt(n: number) {
     </div>
 
     <form class="flex flex-col gap-5" @submit.prevent="submit">
-      <!-- Order Info Card -->
+      <!-- Order Info -->
       <div class="bg-white border border-slate-100 rounded-xl shadow-sm p-5 flex flex-col gap-4">
         <h2 class="text-sm font-bold text-slate-600 uppercase tracking-wide">{{ t('order.orderInfo') }}</h2>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Client -->
           <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-slate-600">{{ t('order.client') }} *</label>
             <select
@@ -137,12 +138,11 @@ function fmt(n: number) {
               class="px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 bg-white"
               required
             >
-              <option value="0" disabled>{{ t('common.select') }}</option>
+              <option :value="0" disabled>{{ t('common.select') }}</option>
               <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
           </div>
 
-          <!-- Order Date -->
           <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-slate-600">{{ t('order.orderDate') }}</label>
             <input
@@ -152,7 +152,6 @@ function fmt(n: number) {
             />
           </div>
 
-          <!-- Status -->
           <div class="flex flex-col gap-1.5">
             <label class="text-xs font-semibold text-slate-600">{{ t('order.status') }}</label>
             <select
@@ -168,7 +167,6 @@ function fmt(n: number) {
           </div>
         </div>
 
-        <!-- Remark -->
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-semibold text-slate-600">{{ t('order.remark') }}</label>
           <textarea
@@ -180,7 +178,7 @@ function fmt(n: number) {
         </div>
       </div>
 
-      <!-- Order Details Card -->
+      <!-- Order Items -->
       <div class="bg-white border border-slate-100 rounded-xl shadow-sm p-5 flex flex-col gap-4">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-600 uppercase tracking-wide">{{ t('order.details') }}</h2>
@@ -189,11 +187,10 @@ function fmt(n: number) {
           </AppButton>
         </div>
 
-        <div v-if="details.length === 0" class="text-center text-slate-400 py-8 text-sm">
+        <div v-if="lines.length === 0" class="text-center text-slate-400 py-8 text-sm">
           {{ t('order.noLines') }}
         </div>
 
-        <!-- Detail lines table -->
         <div v-else class="overflow-x-auto -mx-1">
           <table class="w-full text-sm border-collapse">
             <thead>
@@ -207,8 +204,7 @@ function fmt(n: number) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(line, idx) in details" :key="idx" class="border-b border-slate-50">
-                <!-- Product -->
+              <tr v-for="(line, idx) in lines" :key="idx" class="border-b border-slate-50">
                 <td class="px-2 py-2">
                   <select
                     v-model="line.productId"
@@ -219,17 +215,15 @@ function fmt(n: number) {
                     <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
                   </select>
                 </td>
-                <!-- Qty -->
                 <td class="px-2 py-2">
                   <input
                     v-model.number="line.qty"
                     type="number"
                     min="1"
                     class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 text-right"
-                    @input="recalcLine(idx)"
+                    @input="recalc(idx)"
                   />
                 </td>
-                <!-- Price -->
                 <td class="px-2 py-2">
                   <input
                     v-model.number="line.price"
@@ -237,10 +231,9 @@ function fmt(n: number) {
                     min="0"
                     step="0.01"
                     class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 text-right"
-                    @input="recalcLine(idx)"
+                    @input="recalc(idx)"
                   />
                 </td>
-                <!-- Discount -->
                 <td class="px-2 py-2">
                   <input
                     v-model.number="line.discount"
@@ -248,12 +241,10 @@ function fmt(n: number) {
                     min="0"
                     step="0.01"
                     class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 text-right"
-                    @input="recalcLine(idx)"
+                    @input="recalc(idx)"
                   />
                 </td>
-                <!-- Line total -->
                 <td class="px-2 py-2 text-right font-semibold text-slate-700">${{ fmt(line.total) }}</td>
-                <!-- Remove -->
                 <td class="px-2 py-2">
                   <button
                     type="button"
@@ -271,7 +262,7 @@ function fmt(n: number) {
         </div>
       </div>
 
-      <!-- Totals Card -->
+      <!-- Totals -->
       <div class="bg-white border border-slate-100 rounded-xl shadow-sm p-5">
         <div class="flex flex-col gap-3 max-w-xs ml-auto">
           <div class="flex justify-between text-sm text-slate-600">

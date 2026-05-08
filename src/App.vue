@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { Sidebar, Header } from '@/components/layout'
 import { useAuthStore } from '@/stores/auth'
+import AppToast from '@/components/ui/AppToast.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -18,6 +19,8 @@ onMounted(() => {
 </script>
 
 <template>
+  <AppToast />
+
   <!-- Public routes (login) — no layout shell -->
   <RouterView v-if="isPublicRoute" />
 

@@ -1,4 +1,5 @@
 import { ref, computed, reactive } from 'vue'
+import { useToast } from './useToast'
 
 export function useCrud<T extends { id: number }, F extends object>(options: {
   getItems: () => T[]
@@ -10,6 +11,7 @@ export function useCrud<T extends { id: number }, F extends object>(options: {
   matches: (item: T, query: string) => boolean
   label: string
 }) {
+  const toast = useToast()
   const showModal = ref(false)
   const editingId = ref<number | null>(null)
   const search = ref('')
@@ -35,22 +37,34 @@ export function useCrud<T extends { id: number }, F extends object>(options: {
     showModal.value = true
   }
 
+  const label = options.label.charAt(0).toUpperCase() + options.label.slice(1)
+
   async function save() {
     saving.value = true
     try {
       if (editingId.value !== null) {
         await options.update(editingId.value, { ...form } as F)
+        toast.add(`${label} updated successfully.`)
       } else {
         await options.add({ ...form } as F)
+        toast.add(`${label} created successfully.`)
       }
       showModal.value = false
+    } catch {
+      toast.add(`Failed to save ${options.label}. Please try again.`, 'error')
     } finally {
       saving.value = false
     }
   }
 
   async function remove(id: number) {
-    if (confirm(`Delete this ${options.label}?`)) await options.remove(id)
+    if (!confirm(`Delete this ${options.label}?`)) return
+    try {
+      await options.remove(id)
+      toast.add(`${label} deleted successfully.`)
+    } catch {
+      toast.add(`Failed to delete ${options.label}. Please try again.`, 'error')
+    }
   }
 
   return { showModal, editingId, search, form, filtered, saving, openAdd, openEdit, save, remove }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ variant: 'success' | 'warning' | 'danger' }>()
+import type { BadgeVariant } from './AppBadge'
+defineProps<{ variant: BadgeVariant }>()
 </script>
 
 <template>

@@ -38,7 +38,7 @@ export interface CreateOrderDetailDTO {
 
 export interface CreateOrderDTO {
   clientId: number
-  orderDate?: string
+  orderDate: string | null
   status: string
   discount: number
   tax: number
@@ -58,9 +58,6 @@ export const ordersApi = {
 
   create: (dto: CreateOrderDTO) =>
     http.post<ApiResponse<OrderDTO>>('api/order', dto),
-
-  updateStatus: (id: number, status: string) =>
-    http.put<ApiResponse<OrderDTO>>(`api/order/${id}/status`, { status }),
 
   delete: (id: number) =>
     http.delete<ApiResponse<string>>(`api/order/${id}`),

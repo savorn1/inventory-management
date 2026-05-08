@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Order } from './types'
 import { ordersApi } from '@/api'
-import type { CreateOrderDTO } from '@/api/orders.api'
+import type { OrderDTO, CreateOrderDTO } from '@/api/orders.api'
 
 export const useOrderStore = defineStore('orders', () => {
-  const items      = ref<Order[]>([])
+  const items      = ref<OrderDTO[]>([])
   const loading    = ref(false)
   const page       = ref(1)
   const size       = ref(10)
@@ -21,7 +20,7 @@ export const useOrderStore = defineStore('orders', () => {
     size.value = s
     try {
       const res = await ordersApi.getAll(p, s, q)
-      items.value      = res.data as unknown as Order[]
+      items.value      = res.data
       totalCount.value = res.metadata.totalCount
       totalPages.value = res.metadata.totalPage
       hasNext.value    = res.metadata.hasNext
