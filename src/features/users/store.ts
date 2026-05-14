@@ -4,23 +4,24 @@ import type { SysUser } from './types'
 import { usersApi } from '@/api/users.api'
 
 export const useUserStore = defineStore('users', () => {
-  const items      = ref<SysUser[]>([])
-  const loading    = ref(false)
-  const page       = ref(1)
-  const size       = ref(10)
-  const search     = ref('')
+  const items        = ref<SysUser[]>([])
+  const loading      = ref(false)
+  const page         = ref(1)
+  const size         = ref(10)
+  const search       = ref('')
   const statusFilter = ref('')
-  const totalCount = ref(0)
-  const totalPages = ref(0)
-  const hasNext    = ref(false)
-  const hasPrev    = ref(false)
+  const sortOrder    = ref<'asc' | 'desc' | ''>('')
+  const totalCount   = ref(0)
+  const totalPages   = ref(0)
+  const hasNext      = ref(false)
+  const hasPrev      = ref(false)
 
-  async function fetchAll(p = page.value, s = size.value, q = search.value, st = statusFilter.value) {
+  async function fetchAll(p = page.value, s = size.value, q = search.value, st = statusFilter.value, so = sortOrder.value) {
     loading.value = true
     page.value = p
     size.value = s
     try {
-      const res = await usersApi.getAll(p, s, q, st)
+      const res = await usersApi.getAll(p, s, q, st, so)
       items.value      = res.data.map(u => ({ ...u, roleIds: u.roleIds ?? [] }))
       totalCount.value = res.metadata.totalCount
       totalPages.value = res.metadata.totalPage
@@ -35,6 +36,7 @@ export const useUserStore = defineStore('users', () => {
   async function changeSize(s: number) { await fetchAll(1, s) }
   async function searchByName(q: string) { search.value = q; await fetchAll(1, size.value, q, statusFilter.value) }
   async function filterByStatus(st: string) { statusFilter.value = st; await fetchAll(1, size.value, search.value, st) }
+  async function setSortOrder(so: 'asc' | 'desc' | '') { sortOrder.value = so; await fetchAll(1, size.value, search.value, statusFilter.value, so) }
 
   async function add(payload: { name: string; password: string; status: string }) {
     const res = await usersApi.create(payload)
@@ -63,9 +65,9 @@ export const useUserStore = defineStore('users', () => {
   }
 
   return {
-    items, loading, page, size, search, statusFilter,
+    items, loading, page, size, search, statusFilter, sortOrder,
     totalCount, totalPages, hasNext, hasPrev,
-    fetchAll, goToPage, changeSize, searchByName, filterByStatus,
+    fetchAll, goToPage, changeSize, searchByName, filterByStatus, setSortOrder,
     add, update, remove, getById,
   }
 })

@@ -66,6 +66,10 @@ function onSearch(e: Event) {
   store.searchByName((e.target as HTMLInputElement).value)
 }
 
+function onSortOrder(e: Event) {
+  store.setSortOrder((e.target as HTMLSelectElement).value as 'asc' | 'desc' | '')
+}
+
 const permissionsByModule = computed(() => {
   const map = new Map<string, typeof store.allPermissions>()
   for (const p of store.allPermissions) {
@@ -110,6 +114,11 @@ function toggleModule(module: string) {
         :placeholder="t('role.searchPlaceholder')"
         @input="onSearch"
       />
+      <select :value="store.sortOrder" class="h-9 px-3 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 bg-white" @change="onSortOrder">
+        <option value="">{{ t('common.sortDefault') }}</option>
+        <option value="asc">{{ t('common.sortAsc') }}</option>
+        <option value="desc">{{ t('common.sortDesc') }}</option>
+      </select>
       <AppButton v-if="auth.can('ROLE_CREATE')" variant="primary" @click="openAdd">+ {{ t('role.addTitle') }}</AppButton>
     </div>
 

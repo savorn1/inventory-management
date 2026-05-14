@@ -83,6 +83,10 @@ function onStatusFilter(e: Event) {
   store.filterByStatus((e.target as HTMLSelectElement).value)
 }
 
+function onSortOrder(e: Event) {
+  store.setSortOrder((e.target as HTMLSelectElement).value as 'asc' | 'desc' | '')
+}
+
 function isRoleChecked(id: number) {
   return form.value.roleIds.includes(id)
 }
@@ -118,6 +122,11 @@ function getRoleNames(roleIds: number[]) {
         <option value="">{{ t('common.allStatus') }}</option>
         <option value="ACTIVE">{{ t('status.active') }}</option>
         <option value="INACTIVE">{{ t('status.inactive') }}</option>
+      </select>
+      <select :value="store.sortOrder" class="h-9 px-3 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 bg-white" @change="onSortOrder">
+        <option value="">{{ t('common.sortDefault') }}</option>
+        <option value="asc">{{ t('common.sortAsc') }}</option>
+        <option value="desc">{{ t('common.sortDesc') }}</option>
       </select>
       <AppButton v-if="auth.can('USER_CREATE')" variant="primary" @click="openAdd">+ {{ t('user.addTitle') }}</AppButton>
     </div>

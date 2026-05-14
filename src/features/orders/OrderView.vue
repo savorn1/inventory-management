@@ -51,6 +51,10 @@ function paymentVariant(status: string): BadgeVariant {
 function fmt(n: number) {
   return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+
+function onSortOrder(e: Event) {
+  store.setSortOrder((e.target as HTMLSelectElement).value as 'asc' | 'desc' | '')
+}
 </script>
 
 <template>
@@ -62,6 +66,11 @@ function fmt(n: number) {
         :placeholder="t('order.searchPlaceholder')"
         @input="onSearch"
       />
+      <select :value="store.sortOrder" class="h-9 px-3 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 bg-white" @change="onSortOrder">
+        <option value="">{{ t('common.sortDefault') }}</option>
+        <option value="asc">{{ t('common.sortAsc') }}</option>
+        <option value="desc">{{ t('common.sortDesc') }}</option>
+      </select>
       <AppButton v-if="auth.can('ORDER_CREATE')" variant="primary" @click="router.push('/orders/create')">
         + {{ t('order.addTitle') }}
       </AppButton>

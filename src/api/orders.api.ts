@@ -47,9 +47,10 @@ export interface CreateOrderDTO {
 }
 
 export const ordersApi = {
-  getAll: (page = 1, size = 10, q = '') => {
+  getAll: (page = 1, size = 10, q = '', sortOrder = '') => {
     const params = new URLSearchParams({ page: String(page), size: String(size) })
     if (q) params.set('q', q)
+    if (sortOrder) { params.set('sortBy', 'id'); params.set('sortOrder', sortOrder) }
     return http.get<PageResponse<OrderDTO>>(`api/order?${params}`)
   },
 

@@ -37,12 +37,21 @@ const { showModal, editingId, form, saving, openAdd, openEdit, save, remove } = 
 function onSearch(e: Event) {
   store.searchByName((e.target as HTMLInputElement).value)
 }
+
+function onSortOrder(e: Event) {
+  store.setSortOrder((e.target as HTMLSelectElement).value as 'asc' | 'desc' | '')
+}
 </script>
 
 <template>
   <div class="p-4 md:p-7 flex flex-col gap-5">
     <div class="flex flex-wrap items-center gap-3">
       <input :value="store.search" class="h-9 px-3 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 flex-1 min-w-0 max-w-xs placeholder:text-slate-400" :placeholder="t('product.searchPlaceholder')" @input="onSearch" />
+      <select :value="store.sortOrder" class="h-9 px-3 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500 bg-white" @change="onSortOrder">
+        <option value="">{{ t('common.sortDefault') }}</option>
+        <option value="asc">{{ t('common.sortAsc') }}</option>
+        <option value="desc">{{ t('common.sortDesc') }}</option>
+      </select>
       <AppButton v-if="auth.can('PRODUCT_CREATE')" variant="primary" @click="openAdd">+ {{ t('product.addTitle') }}</AppButton>
     </div>
 

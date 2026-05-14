@@ -7,9 +7,10 @@ export interface BrandDTO {
 }
 
 export const brandsApi = {
-  getAll: (page = 1, size = 10, name = '') => {
+  getAll: (page = 1, size = 10, name = '', sortOrder = '') => {
     const params = new URLSearchParams({ page: String(page), size: String(size) })
     if (name) params.set('name', name)
+    if (sortOrder) { params.set('sortBy', 'id'); params.set('sortOrder', sortOrder) }
     return http.get<PageResponse<BrandDTO>>(`api/brand?${params}`)
   },
 

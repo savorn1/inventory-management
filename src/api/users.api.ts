@@ -16,10 +16,11 @@ export interface CreateSysUserDTO {
 }
 
 export const usersApi = {
-  getAll: (page = 1, size = 10, name = '', status = '') => {
+  getAll: (page = 1, size = 10, name = '', status = '', sortOrder = '') => {
     const params = new URLSearchParams({ page: String(page), size: String(size) })
     if (name) params.set('name', name)
     if (status) params.set('status', status)
+    if (sortOrder) { params.set('sortBy', 'id'); params.set('sortOrder', sortOrder) }
     return http.get<PageResponse<SysUserDTO>>(`api/sys-user?${params}`)
   },
 
